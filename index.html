@@ -579,37 +579,21 @@
       .foot-links h4{ font-family:var(--font-mono); font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 .7rem; }
       .foot-links a{ display:block; text-decoration:none; font-weight:600; padding:.28rem 0; transition:color .15s ease, transform .15s ease; }
       .foot-links a:hover{ color:var(--purple-deep); transform:translateX(3px); }
-      /* page ending: giant white KOUSHIK over a purple halftone field
-         that fades in from white at the top, letters cropped by the bottom edge.
-         KOUSHIK is 7 letters vs CAMPUSCODE's 10, so the size steps up to
-         keep the wordmark spanning the same full width of the page. */
-      .giant{
-        position:relative; overflow:hidden; user-select:none;
-        background:linear-gradient(to bottom, #fffdf6 0%, #f7f5ff 52%, #eae6ff 100%);
-        padding-top:clamp(3.2rem,8vw,6.5rem);
+      /* page ending: KOUSHIK as a field of particles, sized exactly like the
+         campuscode-changes repo footer wordmark — contained in the 1280px wrap,
+         band height clamp(120px,17vw,230px), word fully visible, never cropped.
+         Dots rest at ink 16%; the cursor pushes them and they flash purple/lime. */
+      .wordmark-wrap{
+        position:relative;
+        width:100%; max-width:1280px; margin-inline:auto;
+        padding-inline:40px;
+        height:clamp(120px,17vw,230px);
+        margin-top:clamp(32px,5vw,56px);
+        margin-bottom:8px;
+        user-select:none;
       }
-      .giant::before, .giant::after{
-        content:""; position:absolute; inset:0; pointer-events:none;
-      }
-      .giant::before{
-        background-image:radial-gradient(circle, rgba(117,102,255,.5) 1.1px, transparent 1.25px);
-        background-size:9px 9px;
-        -webkit-mask-image:linear-gradient(to bottom, transparent 4%, #000 52%);
-        mask-image:linear-gradient(to bottom, transparent 4%, #000 52%);
-      }
-      .giant::after{
-        background-image:radial-gradient(circle, rgba(117,102,255,.68) 2px, transparent 2.15px);
-        background-size:9px 9px; background-position:4.5px 4.5px;
-        -webkit-mask-image:linear-gradient(to bottom, transparent 42%, #000 88%);
-        mask-image:linear-gradient(to bottom, transparent 42%, #000 88%);
-      }
-      .giant span{
-        position:relative; z-index:1; display:block;
-        font-family:var(--font-display); text-transform:uppercase; text-align:center;
-        font-size:clamp(3rem,19vw,19.5rem); line-height:.8; letter-spacing:-.01em;
-        color:#fff; white-space:nowrap;
-        transform:translateY(21%);
-      }
+      .wordmark-canvas{ display:block; width:100%; height:100%; cursor:default; }
+      @media (max-width:768px){ .wordmark-wrap{ padding-inline:20px; } }
       .foot-base{
         display:flex; flex-wrap:wrap; gap:.6rem 2rem; justify-content:space-between;
         border-top:1.5px solid var(--line); padding-top:1.2rem; margin-bottom:1.9rem;
@@ -1043,13 +1027,15 @@
             </div>
           </div>
         </div>
+      </div>
+      <div class="wordmark-wrap" aria-hidden="true"><canvas class="wordmark-canvas" id="wordmarkCanvas"></canvas></div>
+      <div class="wrap">
         <div class="foot-base">
           <span>&copy; 2026 Thatipelli Koushik</span>
           <span>Build &middot; Publish &middot; Market &middot; Improve</span>
           <span>Chennai &middot; India</span>
         </div>
       </div>
-      <div class="giant" aria-hidden="true"><span>Koushik</span></div>
     </footer>
 
     <script>
@@ -1198,6 +1184,159 @@
         /* Touch devices: a gentle device-tilt-free sway so the stage
            still feels alive without a cursor. */
         if (!finePointer) return;
+      })();
+    </script>
+
+    <script>
+      (function () {
+        "use strict";
+        /* Ending wordmark: KOUSHIK drawn as a field of dots on canvas,
+           ported from the campuscode-changes footer ParticleWordmark.
+           The word is rasterised offscreen and sampled on a grid; dots rest
+           at ink 16% opacity, the cursor repels them, and energised dots
+           flash purple / lime before springing back home. The band keeps
+           the reference sizing: 1280px wrap, clamp(120px,17vw,230px) tall,
+           font size min(width*0.165, height*0.82) — word fully visible. */
+        var wrap = document.querySelector(".wordmark-wrap");
+        var canvas = document.getElementById("wordmarkCanvas");
+        if (!wrap || !canvas) return;
+        var ctx = canvas.getContext("2d", { willReadFrequently: true });
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var ACCENTS = ["#7566ff", "#a9e635"];
+        var particles = [];
+        var raf = null;
+        var visible = false;
+        var W = 0, H = 0;
+        var pointer = { x: -9999, y: -9999, active: false };
+
+        function buildParticles() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = Math.max(300, Math.floor(canvas.clientWidth || wrap.clientWidth));
+          H = Math.max(110, Math.floor(canvas.clientHeight || wrap.clientHeight));
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+
+          var off = document.createElement("canvas");
+          off.width = W; off.height = H;
+          var octx = off.getContext("2d");
+          var fontSize = Math.min(W * 0.165, H * 0.82);
+          octx.clearRect(0, 0, W, H);
+          octx.fillStyle = "#121210";
+          octx.font = "900 " + fontSize + "px \"Archivo Black\",\"Archivo\",sans-serif";
+          octx.textAlign = "center";
+          octx.textBaseline = "middle";
+          octx.fillText("KOUSHIK", W / 2, H / 2);
+
+          var data = octx.getImageData(0, 0, W, H).data;
+          var gap = W < 640 ? 4 : 6;
+          var radius = W < 640 ? 1.4 : 2.0;
+          particles = [];
+          for (var y = 0; y < H; y += gap) {
+            for (var x = 0; x < W; x += gap) {
+              if (data[(y * W + x) * 4 + 3] > 128) {
+                particles.push({
+                  x: x, y: y, ox: x, oy: y, vx: 0, vy: 0,
+                  size: radius, accent: ACCENTS[(x + y) % 2], energy: 0
+                });
+              }
+            }
+          }
+        }
+
+        function render() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, W, H);
+          var repel = W < 640 ? 65 : 105;
+          var repelSq = repel * repel;
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            if (!reducedMotion && pointer.active) {
+              var dx = p.x - pointer.x;
+              var dy = p.y - pointer.y;
+              var dsq = dx * dx + dy * dy;
+              if (dsq < repelSq && dsq > 0.01) {
+                var dist = Math.sqrt(dsq);
+                var force = (repel - dist) / repel;
+                var ang = Math.atan2(dy, dx);
+                p.vx += Math.cos(ang) * force * 4.2;
+                p.vy += Math.sin(ang) * force * 4.2;
+                p.energy = Math.min(1, p.energy + force * 0.35);
+              }
+            }
+            p.vx += (p.ox - p.x) * 0.08;
+            p.vy += (p.oy - p.y) * 0.08;
+            p.vx *= 0.82;
+            p.vy *= 0.82;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.energy *= 0.94;
+
+            if (p.energy > 0.08) {
+              ctx.fillStyle = p.accent;
+              ctx.globalAlpha = 0.35 + p.energy * 0.65;
+            } else {
+              ctx.fillStyle = "#121210";
+              ctx.globalAlpha = 0.16;
+            }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size + p.energy * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          if (!reducedMotion && visible) {
+            raf = requestAnimationFrame(render);
+          } else {
+            raf = null;
+          }
+        }
+
+        function startLoop() {
+          if (reducedMotion) { render(); return; }
+          if (!raf && visible) raf = requestAnimationFrame(render);
+        }
+        function stopLoop() {
+          if (raf) { cancelAnimationFrame(raf); raf = null; }
+        }
+
+        canvas.addEventListener("pointermove", function (e) {
+          var rect = canvas.getBoundingClientRect();
+          pointer.x = e.clientX - rect.left;
+          pointer.y = e.clientY - rect.top;
+          pointer.active = true;
+        });
+        canvas.addEventListener("pointerleave", function () { pointer.active = false; });
+
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            buildParticles();
+            if (reducedMotion) render();
+          }, 150);
+        });
+
+        buildParticles();
+        /* Archivo Black may land after first paint — rebuild once webfonts
+           are in so the sampled letterforms use the real display face. */
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            buildParticles();
+            if (reducedMotion) render();
+          });
+        }
+
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(function (entries) {
+            visible = entries[0].isIntersecting;
+            if (visible) startLoop(); else stopLoop();
+          });
+          io.observe(wrap);
+        } else {
+          visible = true;
+          startLoop();
+        }
+        if (reducedMotion) render();
       })();
     </script>
   </body>
