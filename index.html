@@ -30,7 +30,9 @@
         --ease-out:cubic-bezier(.22,.68,.26,1);
       }
       *{ box-sizing:border-box; }
-      html{ scroll-behavior:smooth; }
+      html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+      body{ -webkit-tap-highlight-color:transparent; }
+      section[id], header[id]{ scroll-margin-top:5.4rem; }
       body{
         margin:0;
         background:var(--paper);
@@ -56,9 +58,11 @@
       }
 
       /* ---------- floating pill nav ---------- */
-      .nav-shell{ position:fixed; inset:0 0 auto 0; z-index:60; padding:0.9rem clamp(0.7rem,3vw,1.5rem); pointer-events:none; }
+      .nav-shell{ position:fixed; inset:0 0 auto 0; z-index:60; padding:0.9rem clamp(0.7rem,3vw,1.5rem); padding-top:max(0.9rem, env(safe-area-inset-top, 0px)); pointer-events:none; }
       .nav{
         pointer-events:auto;
+        position:relative;
+        width:100%;
         max-width:1060px; margin:0 auto;
         display:flex; align-items:center; gap:1.4rem;
         background:var(--ink); color:#f5f4ec;
@@ -91,7 +95,65 @@
         transition:background .2s ease, transform .2s ease;
       }
       .nav .cta:hover{ background:var(--lime-bright); transform:translateY(-1px); }
-      @media (max-width:760px){ .nav-links{ display:none; } .nav{ gap:.8rem; } }
+      /* mobile menu: hamburger + drop panel (the pill's links hide under 760px) */
+      .menu-btn{
+        display:none;
+        flex:none; align-items:center; justify-content:center;
+        width:2.75rem; height:2.75rem; padding:0;
+        background:transparent; border:1.5px solid rgba(245,244,236,.4); border-radius:50%;
+        color:#f5f4ec;
+        transition:border-color .2s ease, background .2s ease;
+      }
+      .menu-btn:hover{ border-color:var(--lime); }
+      .menu-btn svg{ display:block; }
+      .menu-btn .icon-close{ display:none; }
+      .menu-btn[aria-expanded="true"] .icon-open{ display:none; }
+      .menu-btn[aria-expanded="true"] .icon-close{ display:block; }
+      .mobile-menu{
+        display:none;
+        position:absolute; top:calc(100% + .6rem); left:0; right:0;
+        background:var(--ink); color:#f5f4ec;
+        border-radius:22px; padding:.6rem;
+        box-shadow:0 22px 44px rgba(18,18,16,.32);
+      }
+      .mobile-menu.open{
+        display:block;
+        animation:menuIn .28s var(--ease-out) both;
+      }
+      @keyframes menuIn{ from{ opacity:0; transform:translateY(-8px); } to{ opacity:1; transform:none; } }
+      .mobile-menu a{
+        display:flex; align-items:center; justify-content:space-between; gap:1rem;
+        min-height:3rem; padding:.55rem 1rem;
+        color:#e9e8dc; text-decoration:none; font-weight:700; font-size:1rem;
+        border-radius:14px;
+        transition:background .15s ease, color .15s ease;
+      }
+      .mobile-menu a + a{ border-top:1px solid rgba(245,244,236,.1); }
+      .mobile-menu a:hover, .mobile-menu a:active{ background:rgba(139,207,25,.16); color:#fff; }
+      .mobile-menu a .arr{ color:var(--lime-bright); font-weight:800; }
+      @media (max-width:900px){
+        .nav{ gap:1rem; }
+        .nav-links{ gap:1.05rem; }
+      }
+      @media (max-width:760px){
+        .nav-links{ display:none; }
+        .nav{ gap:.7rem; padding-left:1.1rem; }
+        .nav .cta{ margin-left:auto; }
+        .menu-btn{ display:inline-flex; }
+      }
+      /* small phones: compact every pill item so brand + CTA + menu always fit inside */
+      @media (max-width:480px){
+        .nav{ gap:.55rem; padding:.5rem .5rem .5rem .95rem; }
+        .nav .brand{ font-size:.92rem; gap:.4rem; }
+        .brand .dot{ width:.45rem; height:.45rem; }
+        .nav .cta{ font-size:.84rem; padding:0 .85rem; }
+        .menu-btn{ width:2.5rem; height:2.5rem; }
+      }
+      @media (max-width:380px){
+        .nav .brand{ font-size:.85rem; }
+        .nav .cta{ font-size:.78rem; padding:0 .7rem; }
+        .menu-btn{ width:2.35rem; height:2.35rem; }
+      }
 
       /* ---------- hero with floating 3D cards ---------- */
       .hero{
@@ -187,15 +249,30 @@
       .fcard-badge p{ color:#e6e3ff; font-weight:600; }
       @media (max-width:1020px){
         .hero-inner{ grid-template-columns:1fr; }
-        .float-stage{ min-height:500px; max-width:34rem; }
+        .float-stage{ min-height:500px; width:100%; max-width:34rem; margin-inline:auto; }
       }
       @media (max-width:560px){
         .float-stage{ min-height:540px; }
+        .fcard{ box-shadow:6px 8px 0 rgba(18,18,16,.88); }
         .fcard-code{ left:0; width:94%; font-size:.72rem; }
         .fcard-main{ top:32%; left:8%; width:88%; }
         .fcard-stat{ top:auto; bottom:34%; right:0; width:7.8rem; }
         .fcard-badge{ bottom:2%; right:0; }
         .fcard-stack{ bottom:20%; left:0; width:70%; }
+      }
+      @media (max-width:380px){
+        .fcard-code{ font-size:.64rem; line-height:1.55; }
+        .fcard h3{ font-size:1.08rem; }
+        .fcard-stat{ width:7.2rem; }
+        .fcard-badge{ width:10.5rem; }
+      }
+      /* touch devices have no cursor: the scene sways on its own instead */
+      @media (hover:none){
+        .float-scene{ animation:sceneSway 9s ease-in-out infinite; }
+      }
+      @keyframes sceneSway{
+        0%,100%{ transform:rotateX(2deg) rotateY(-4deg); }
+        50%{ transform:rotateX(-2.5deg) rotateY(4deg); }
       }
       .hero-copy{
         max-width:41rem;
@@ -272,10 +349,25 @@
       }
       @keyframes hintIn{ from{ opacity:0; transform:translate(-50%,12px); } to{ opacity:1; transform:translate(-50%,0); } }
       .hero-hint b{ color:var(--purple-deep); }
+      .hint-touch{ display:none; }
       @media (max-width:760px){
-        .hero{ padding-top:7.4rem; }
+        .hero{ padding-top:7.4rem; padding-bottom:4.6rem; }
         .hero-live{ display:none; }
         .hero-hint{ font-size:.6rem; max-width:92vw; white-space:normal; text-align:center; }
+        .hint-cursor{ display:none; }
+        .hint-touch{ display:inline; }
+      }
+      @media (max-width:560px){
+        body{ font-size:16px; }
+        .hero-copy{ border-radius:20px; box-shadow:8px 9px 0 rgba(18,18,16,.9); }
+        h1{ font-size:clamp(2.15rem,11.5vw,2.9rem); }
+        h1 .outline{ -webkit-text-stroke-width:1.8px; }
+        .hero-sub{ font-size:1.02rem; margin-bottom:1.6rem; }
+        .hero-ctas{ margin-bottom:1.7rem; }
+        .hero-ctas .btn{ flex:1 1 100%; justify-content:center; }
+        .hero-stats{ display:grid; grid-template-columns:1fr 1fr; gap:.3rem 1.2rem; padding-top:.4rem; }
+        .stat{ padding:.7rem 0 .1rem; margin-right:0; }
+        .stat b{ font-size:1.45rem; }
       }
 
       /* ---------- ribbons: crossing X, like the campuscode-changes repo ----------
@@ -479,7 +571,7 @@
       .contact h2{ font-size:clamp(2.4rem,6.5vw,4.6rem); }
       .contact p{ color:var(--ink-soft); max-width:34rem; margin:1.1rem auto 2rem; font-size:1.08rem; }
       .contact .hero-ctas{ justify-content:center; }
-      footer{ border-top:2px solid var(--ink); padding:3rem 0 2rem; }
+      footer{ border-top:2px solid var(--ink); padding:3rem 0 0; }
       .foot-grid{ display:flex; flex-wrap:wrap; gap:2rem; justify-content:space-between; align-items:flex-start; margin-bottom:2.5rem; }
       .foot-grid .fbrand{ font-family:var(--font-display); font-size:1.15rem; text-transform:uppercase; }
       .foot-grid p{ color:var(--ink-soft); margin:.5rem 0 0; max-width:22rem; }
@@ -487,23 +579,70 @@
       .foot-links h4{ font-family:var(--font-mono); font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 .7rem; }
       .foot-links a{ display:block; text-decoration:none; font-weight:600; padding:.28rem 0; transition:color .15s ease, transform .15s ease; }
       .foot-links a:hover{ color:var(--purple-deep); transform:translateX(3px); }
-      .dotted{
-        font-family:var(--font-display); text-transform:uppercase; text-align:center;
-        font-size:clamp(3.4rem,12.5vw,11rem); line-height:1; letter-spacing:.01em;
-        color:rgba(18,18,16,.22); user-select:none;
+      /* page ending: giant white CAMPUSCODE over a purple halftone field
+         that fades in from white at the top, letters cropped by the bottom edge */
+      .giant{
+        position:relative; overflow:hidden; user-select:none;
+        background:linear-gradient(to bottom, #fffdf6 0%, #f7f5ff 52%, #eae6ff 100%);
+        padding-top:clamp(3.2rem,8vw,6.5rem);
       }
-      @supports ((-webkit-background-clip:text) or (background-clip:text)){
-        .dotted{
-          background-image:radial-gradient(rgba(18,18,16,.5) 1.4px, transparent 1.5px);
-          background-size:9px 9px;
-          -webkit-background-clip:text; background-clip:text;
-          color:transparent;
-        }
+      .giant::before, .giant::after{
+        content:""; position:absolute; inset:0; pointer-events:none;
+      }
+      .giant::before{
+        background-image:radial-gradient(circle, rgba(117,102,255,.5) 1.1px, transparent 1.25px);
+        background-size:9px 9px;
+        -webkit-mask-image:linear-gradient(to bottom, transparent 4%, #000 52%);
+        mask-image:linear-gradient(to bottom, transparent 4%, #000 52%);
+      }
+      .giant::after{
+        background-image:radial-gradient(circle, rgba(117,102,255,.68) 2px, transparent 2.15px);
+        background-size:9px 9px; background-position:4.5px 4.5px;
+        -webkit-mask-image:linear-gradient(to bottom, transparent 42%, #000 88%);
+        mask-image:linear-gradient(to bottom, transparent 42%, #000 88%);
+      }
+      .giant span{
+        position:relative; z-index:1; display:block;
+        font-family:var(--font-display); text-transform:uppercase; text-align:center;
+        font-size:clamp(3rem,13.2vw,13.5rem); line-height:.8; letter-spacing:-.01em;
+        color:#fff; white-space:nowrap;
+        transform:translateY(21%);
       }
       .foot-base{
         display:flex; flex-wrap:wrap; gap:.6rem 2rem; justify-content:space-between;
-        border-top:1.5px solid var(--line); padding-top:1.2rem;
+        border-top:1.5px solid var(--line); padding-top:1.2rem; margin-bottom:1.9rem;
         font-family:var(--font-mono); font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+      }
+
+      /* ---------- small phones: tighten every section ---------- */
+      @media (max-width:560px){
+        section{ padding:3.6rem 0; }
+        .sec-head{ margin-bottom:2rem; }
+        h2{ font-size:clamp(1.85rem,8.6vw,2.4rem); }
+        h2 .outline{ -webkit-text-stroke-width:1.6px; }
+        .sec-sub{ font-size:1rem; }
+        .about-grid p{ font-size:1.02rem; }
+        .loop{ font-size:.74rem; }
+        .facts .row{ padding:.8rem 1rem; }
+        .facts .row:hover{ padding-left:1rem; }
+        .facts dd{ max-width:58%; }
+        .tilt{ padding:1.3rem 1.25rem 1.2rem; }
+        .ticket h3{ font-size:1.45rem; }
+        .ticket-top{ flex-wrap:wrap; }
+        .arow{ padding:1rem 1.1rem; }
+        .arow:hover{ padding-left:1.1rem; }
+        .jrow{ padding:1.25rem .4rem 1.25rem .8rem; }
+        .jrow h3{ font-size:1.18rem; }
+        .creds{ gap:.5rem 1.1rem; }
+        .contact .hero-ctas .btn{ flex:1 1 100%; justify-content:center; }
+        .foot-grid{ gap:1.6rem; margin-bottom:2rem; }
+        .foot-links{ gap:1.6rem 2.4rem; }
+        .foot-links a{ padding:.45rem 0; }
+        .foot-base{ justify-content:center; text-align:center; }
+      }
+      @media (max-width:380px){
+        .ribbons{ height:8.6rem; }
+        .ribbon .track span{ font-size:.92rem; }
       }
 
       /* ---------- scroll reveal (staggered via --d) ---------- */
@@ -536,6 +675,17 @@
           <a href="#stack">Stack</a>
         </div>
         <a class="cta" href="https://linkedin.com/in/koushikthatipelli" target="_blank" rel="noopener">Let&rsquo;s talk &#8599;</a>
+        <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open menu">
+          <svg class="icon-open" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="icon-close" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="mobile-menu" id="mobileMenu">
+          <a href="#about">About <span class="arr" aria-hidden="true">&rarr;</span></a>
+          <a href="#work">Work <span class="arr" aria-hidden="true">&rarr;</span></a>
+          <a href="#journey">Journey <span class="arr" aria-hidden="true">&rarr;</span></a>
+          <a href="#stack">Stack <span class="arr" aria-hidden="true">&rarr;</span></a>
+          <a href="#contact">Contact <span class="arr" aria-hidden="true">&rarr;</span></a>
+        </div>
       </nav>
     </div>
 
@@ -606,7 +756,7 @@
           </div>
         </div>
       </div>
-      <span class="hero-hint">Move your cursor &mdash; <b>the cards tilt &amp; float in 3D</b></span>
+      <span class="hero-hint"><span class="hint-cursor">Move your cursor &mdash; <b>the cards tilt &amp; float in 3D</b></span><span class="hint-touch">The cards <b>float in 3D</b> &mdash; scroll on to explore</span></span>
     </header>
 
     <!-- Marquee ribbons: crossing X — purple -3deg on top, lime +2.5deg underneath -->
@@ -891,13 +1041,13 @@
             </div>
           </div>
         </div>
-        <div class="dotted" aria-hidden="true">Koushik</div>
         <div class="foot-base">
           <span>&copy; 2026 Thatipelli Koushik</span>
           <span>Build &middot; Publish &middot; Market &middot; Improve</span>
           <span>Chennai &middot; India</span>
         </div>
       </div>
+      <div class="giant" aria-hidden="true"><span>CampusCode</span></div>
     </footer>
 
     <script>
@@ -909,6 +1059,32 @@
         document.querySelectorAll("[data-marquee]").forEach(function (track) {
           track.innerHTML += track.innerHTML;
         });
+
+        /* ---------- mobile menu: hamburger toggles the section links ---------- */
+        var menuBtn = document.getElementById("menuBtn");
+        var mobileMenu = document.getElementById("mobileMenu");
+        if (menuBtn && mobileMenu) {
+          function setMenu(open) {
+            mobileMenu.classList.toggle("open", open);
+            menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+          }
+          menuBtn.addEventListener("click", function () {
+            setMenu(!mobileMenu.classList.contains("open"));
+          });
+          mobileMenu.addEventListener("click", function (e) {
+            if (e.target.closest("a")) setMenu(false);
+          });
+          document.addEventListener("click", function (e) {
+            if (mobileMenu.classList.contains("open") && !e.target.closest(".nav")) setMenu(false);
+          });
+          document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") setMenu(false);
+          });
+          window.addEventListener("resize", function () {
+            if (window.innerWidth > 760) setMenu(false);
+          });
+        }
 
         /* ---------- scroll reveal (with a safety net so nothing stays hidden) ---------- */
         var revealEls = document.querySelectorAll(".reveal");
