@@ -579,8 +579,10 @@
       .foot-links h4{ font-family:var(--font-mono); font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 .7rem; }
       .foot-links a{ display:block; text-decoration:none; font-weight:600; padding:.28rem 0; transition:color .15s ease, transform .15s ease; }
       .foot-links a:hover{ color:var(--purple-deep); transform:translateX(3px); }
-      /* page ending: giant white CAMPUSCODE over a purple halftone field
-         that fades in from white at the top, letters cropped by the bottom edge */
+      /* page ending: giant white KOUSHIK over a purple halftone field
+         that fades in from white at the top, letters cropped by the bottom edge.
+         KOUSHIK is 7 letters vs CAMPUSCODE's 10, so the size steps up to
+         keep the wordmark spanning the same full width of the page. */
       .giant{
         position:relative; overflow:hidden; user-select:none;
         background:linear-gradient(to bottom, #fffdf6 0%, #f7f5ff 52%, #eae6ff 100%);
@@ -604,7 +606,7 @@
       .giant span{
         position:relative; z-index:1; display:block;
         font-family:var(--font-display); text-transform:uppercase; text-align:center;
-        font-size:clamp(3rem,13.2vw,13.5rem); line-height:.8; letter-spacing:-.01em;
+        font-size:clamp(3rem,19vw,19.5rem); line-height:.8; letter-spacing:-.01em;
         color:#fff; white-space:nowrap;
         transform:translateY(21%);
       }
@@ -1047,7 +1049,7 @@
           <span>Chennai &middot; India</span>
         </div>
       </div>
-      <div class="giant" aria-hidden="true"><span>CampusCode</span></div>
+      <div class="giant" aria-hidden="true"><span>Koushik</span></div>
     </footer>
 
     <script>
