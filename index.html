@@ -274,6 +274,30 @@
         0%,100%{ transform:rotateX(2deg) rotateY(-4deg); }
         50%{ transform:rotateX(-2.5deg) rotateY(4deg); }
       }
+      /* phones: kill the 3D pile-up — the cards leave absolute positioning and
+         stack in one clean vertical column, full width, upright, in flow.
+         Nothing overlaps, nothing is clipped, nothing runs off-screen, and the
+         first card sits well clear of the fixed nav pill. Only a soft 6px bob
+         survives, smaller than the column gap, so cards can never touch. */
+      @media (max-width:760px){
+        .float-stage{ min-height:0; perspective:none; }
+        .float-scene{
+          position:static; inset:auto;
+          transform:none; animation:none; transition:none;
+          display:flex; flex-direction:column; gap:1.15rem;
+        }
+        .fcard{
+          position:static; width:100%;
+          top:auto; right:auto; bottom:auto; left:auto;
+          --rot:0deg; --z:0px;
+          transform:none;
+          animation:mobileBob 7s ease-in-out var(--adel,0s) infinite;
+        }
+      }
+      @keyframes mobileBob{
+        0%,100%{ transform:translateY(0); }
+        50%{ transform:translateY(-6px); }
+      }
       .hero-copy{
         max-width:41rem;
         background:rgba(255,254,248,.94);
@@ -405,7 +429,17 @@
       .ribbon-purple .track{ animation-duration:31s; animation-direction:reverse; }
       .ribbon-purple .track span i{ color:var(--lime-bright); }
       @keyframes scrollX{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
-      @media (max-width:760px){ .ribbons{ height:10rem; } .ribbon .track span{ font-size:1.05rem; } }
+      /* phones: the X-cross collapses at narrow widths — the purple band
+         swallows the lime one. Instead the two tapes run as separate,
+         gently tilted bands: lime high, purple low, with clear air between
+         them at every point, so both stay fully visible. */
+      @media (max-width:760px){
+        .ribbons{ height:11.5rem; }
+        .ribbon{ padding:.5rem 0; }
+        .ribbon .track span{ font-size:1rem; }
+        .ribbon-lime{ top:29%; transform:translateY(-50%) rotate(1.6deg); }
+        .ribbon-purple{ top:71%; transform:translateY(-50%) rotate(-1.6deg); }
+      }
 
       /* ---------- sections ---------- */
       section{ padding:clamp(4rem,9vw,6.5rem) 0; }
@@ -627,7 +661,7 @@
         .foot-base{ justify-content:center; text-align:center; }
       }
       @media (max-width:380px){
-        .ribbons{ height:8.6rem; }
+        .ribbons{ height:10.5rem; }
         .ribbon .track span{ font-size:.92rem; }
       }
 
